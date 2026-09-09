@@ -31,14 +31,56 @@ pip install -r requirements.txt
 ## Running
 
 ```bash
-# live webcam
+# built-in webcam
 python3 main.py
 
-# test with a video file
-python3 main.py --video path/to/video.mp4
+# see which camera devices are connected
+python3 main.py --list-cameras
+
+# a phone camera, as a network stream or as a camera device
+python3 main.py --source http://192.168.1.42:8080/video --phone
+python3 main.py --source 1 --phone
+
+# test with a recorded file
+python3 main.py --source path/to/video.mp4
 ```
 
 Press `q` to quit.
+
+| Flag | Purpose |
+|------|---------|
+| `--source` | Camera index, stream URL, or file path. Default: built-in webcam |
+| `--list-cameras` | Probe camera indices and print the ones that work |
+| `--phone` | Assume a 70° field of view instead of a webcam's 60° |
+| `--hfov N` | Set the horizontal field of view explicitly, in degrees |
+| `--rotate N` | Rotate frames 90/180/270° for a sideways-mounted phone |
+
+## Using a phone as the camera
+
+**→ [PHONE_CAMERA_SETUP.md](PHONE_CAMERA_SETUP.md)** walks through it step by
+step: installing IP Webcam, which resolution to pick, holding the phone in
+landscape, the wired USB alternative, and troubleshooting.
+
+The short version — phone and Mac on the same WiFi, IP Webcam started on the
+phone, then:
+
+```bash
+python3 main.py --source http://192.168.1.42:8080/video --phone
+```
+
+### Why `--phone` matters
+
+Distances are computed with the pinhole model, `Z = f × H / h`, where `f` is the
+focal length in pixels. A laptop webcam is around 60° horizontally; a phone's
+main camera is nearer 70°. At 640px wide that is f=554 versus f=457 — so running
+a phone without `--phone` shrinks every announced distance by about 20%, and the
+app starts shouting "very close!" at things that are still metres away. Use
+`--hfov` if you know your camera's real figure. Avoid a phone's ultrawide (0.5×)
+lens; past ~100° the model degrades badly.
+
+Frames are letterboxed to 640×480 with a single uniform scale factor regardless
+of what the source sends, so a 1080p or portrait feed keeps its geometry and the
+focal length is scaled to match.
 
 ## How the audio works
 
@@ -57,6 +99,7 @@ On macOS it uses the native `say` command which can be killed mid-sentence for i
 ```
 main.py              - entry point, runs the main loop
 config.py            - all tunable parameters and thresholds
+camera_source.py     - unified webcam / phone / stream / file frame source
 depth_estimator.py   - MiDaS depth estimation with EMA smoothing
 zone_analyzer.py     - splits frame into left/center/right zones, classifies danger
 object_detector.py   - YOLOv8n detection + distance estimation via pinhole camera model
@@ -77,6 +120,6 @@ Everything is tunable in `config.py`. Some useful ones:
 ## Requirements
 
 - Python 3.8+
-- Webcam (or a test video)
+- A camera: laptop webcam, phone (see above), or a test video
 - Speakers/headphones
 - macOS recommended (uses Metal GPU acceleration + native `say` for audio). Works on Linux/Windows too.

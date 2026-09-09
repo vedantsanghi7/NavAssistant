@@ -40,10 +40,20 @@ class ObjectDetector:
       loses track, reducing visual flickering
     """
 
-    def __init__(self):
+    def __init__(self, focal_px=None):
+        """
+        Args:
+            focal_px: focal length in pixels of the frames that will be
+                passed to detect(). Derived from the actual camera's field
+                of view and resolution — a phone camera is wider than a
+                laptop webcam, and using the wrong value scales every
+                distance the app announces. Falls back to the config
+                constant when None.
+        """
         self._model = None
         self._frame_count = 0
         self._tracked = {}  # key → {"detection": dict, "last_seen": int}
+        self._focal_px = focal_px if focal_px else FOCAL_LENGTH_PIXELS
         self._load_model()
 
     def _load_model(self):
@@ -130,7 +140,7 @@ class ObjectDetector:
             
             # Baseline pinhole math
             if bbox_h > 0:
-                dist_meters = (FOCAL_LENGTH_PIXELS * real_h) / bbox_h
+                dist_meters = (self._focal_px * real_h) / bbox_h
             else:
                 dist_meters = 999.0
 

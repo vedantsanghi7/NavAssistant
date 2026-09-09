@@ -8,6 +8,28 @@ Iteration 3: Walkable path detection (depth gradient + LRASPP segmentation)
 """
 
 # ═══════════════════════════════════════════════════════════════════
+#  VIDEO SOURCE
+# ═══════════════════════════════════════════════════════════════════
+
+# Every frame is letterboxed to this size before entering the pipeline,
+# whatever the source hands us. Phone cameras and virtual webcams ignore
+# resolution requests and return 720p/1080p, often portrait.
+CAPTURE_WIDTH = 640
+CAPTURE_HEIGHT = 480
+
+# Default source when --source is omitted: 0 = built-in webcam.
+DEFAULT_SOURCE = 0
+
+# Horizontal field of view of the camera, in degrees. This drives the
+# focal length used for distance estimation, so getting it wrong shifts
+# every spoken distance proportionally.
+#   ~60°     typical laptop webcam
+#   ~70-75°  phone main (1x) camera — iPhone wide, most Android mains
+#   ~100°+   phone ultrawide (0.5x) — avoid, the model breaks down
+CAMERA_HFOV_DEG = 60.0
+PHONE_HFOV_DEG = 70.0
+
+# ═══════════════════════════════════════════════════════════════════
 #  DEPTH MODEL (Iteration 1)
 # ═══════════════════════════════════════════════════════════════════
 
@@ -91,7 +113,9 @@ OBJECT_PERSISTENCE_FRAMES = 8
 # metric distance: Z = (f * H) / h
 # where f = focal length, H = real physical height, h = bbox height.
 
-# Approximate focal length for a standard 640x480 webcam (FOV ~ 60 deg)
+# Fallback focal length for a 640x480 webcam (FOV ~ 60 deg). At runtime
+# main.py derives this from the actual source resolution and CAMERA_HFOV_DEG
+# and passes it to ObjectDetector; this value is only used if that fails.
 FOCAL_LENGTH_PIXELS = 500.0
 
 # Average physical heights of relevant objects (in meters)
